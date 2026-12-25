@@ -8,9 +8,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Unzip project (if uploaded as a zip)
-        run: if [ -f PhoneVR.zip ]; then unzip -o PhoneVR.zip; fi
+      - name: Unpack the newest zip
+        run: |
+          ZIP=$(for f in *.zip; do [ -f "$f" ] && echo "$(git log -1 --format=%ct -- "$f") $f"; done | sort -n | tail -1 | cut -d' ' -f2-)
+          if [ -n "$ZIP" ]; then echo "Using $ZIP"; unzip -o "$ZIP"; fi
+          FOUND=$(find . -name settings.gradle | head -1)
+          if [ -z "$FOUND" ]; then echo "::error::PhoneVR zip is not in the repo. Upload it to the main page."; ls -la; exit 1; fi
+          DIR=$(dirname "$FOUND")
+          if [ "$DIR" != "." ]; then cp -r "$DIR"/. .; fi
 
       - uses: actions/setup-java@v4
         with:
